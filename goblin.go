@@ -21,15 +21,28 @@ type Input struct {
 	State     map[string]any `json:"state"`
 }
 
+// TaskComplexity is an optional hint the module may set to indicate how much
+// reasoning the LLM step requires. The platform may use this to select a model.
+type TaskComplexity string
+
+const (
+	TaskComplexityHigh   TaskComplexity = "high"
+	TaskComplexityMedium TaskComplexity = "medium"
+	TaskComplexityLow    TaskComplexity = "low"
+)
+
 // Output is the envelope the module writes to stdout before exiting.
 type Output struct {
 	// Data is injected into the Claude prompt as {wasm_data}.
 	Data map[string]any `json:"data,omitempty"`
 	// State is persisted by the host after a successful (non-error) run.
 	State map[string]any `json:"state,omitempty"`
-	// Skip signals that there is nothing to report. The pipeline stops cleanly
+	// ContinueToLLM must be set to true for the pipeline to call the LLM.
+	// When false (the default), the run completes cleanly with no LLM call
 	// and State is still persisted.
-	Skip bool `json:"skip"`
+	ContinueToLLM bool `json:"continue_to_llm"`
+	// TaskComplexity is an optional hint for model selection.
+	TaskComplexity TaskComplexity `json:"task_complexity,omitempty"`
 	// Error, if non-empty, causes the pipeline to record an error. State is
 	// NOT updated — the previous state is preserved.
 	Error string `json:"error,omitempty"`

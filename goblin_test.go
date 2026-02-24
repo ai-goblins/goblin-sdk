@@ -125,9 +125,9 @@ func TestWriteOutput_JSONEnvelope(t *testing.T) {
 	defer func() { os.Stdout = origStdout }()
 
 	out := sdk.Output{
-		Data:  map[string]any{"posts": []any{"post1"}},
-		State: map[string]any{"cursor": "xyz"},
-		Skip:  false,
+		Data:          map[string]any{"posts": []any{"post1"}},
+		State:         map[string]any{"cursor": "xyz"},
+		ContinueToLLM: true,
 	}
 	sdk.WriteOutput(out)
 	w.Close()
@@ -141,15 +141,15 @@ func TestWriteOutput_JSONEnvelope(t *testing.T) {
 	if err := json.Unmarshal(buf.Bytes(), &got); err != nil {
 		t.Fatalf("json.Unmarshal output: %v", err)
 	}
-	if got.Skip != false {
-		t.Errorf("Skip = %v, want false", got.Skip)
+	if !got.ContinueToLLM {
+		t.Errorf("ContinueToLLM = %v, want true", got.ContinueToLLM)
 	}
 	if got.State["cursor"] != "xyz" {
 		t.Errorf("State[cursor] = %v, want xyz", got.State["cursor"])
 	}
 }
 
-func TestWriteOutput_SkipTrue(t *testing.T) {
+func TestWriteOutput_ContinueToLLMFalse(t *testing.T) {
 	origStdout := os.Stdout
 	r, w, err := os.Pipe()
 	if err != nil {
@@ -158,7 +158,7 @@ func TestWriteOutput_SkipTrue(t *testing.T) {
 	os.Stdout = w
 	defer func() { os.Stdout = origStdout }()
 
-	sdk.WriteOutput(sdk.Output{Skip: true, State: map[string]any{"cursor": "abc"}})
+	sdk.WriteOutput(sdk.Output{ContinueToLLM: false, State: map[string]any{"cursor": "abc"}})
 	w.Close()
 
 	var buf bytes.Buffer
@@ -170,8 +170,8 @@ func TestWriteOutput_SkipTrue(t *testing.T) {
 	if err := json.Unmarshal(buf.Bytes(), &got); err != nil {
 		t.Fatalf("json.Unmarshal: %v", err)
 	}
-	if !got.Skip {
-		t.Error("Skip should be true")
+	if got.ContinueToLLM {
+		t.Error("ContinueToLLM should be false")
 	}
 }
 
